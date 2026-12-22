@@ -302,9 +302,10 @@ pub struct Tagged {
     /// read a row stored without this field as `None` instead of rejecting it, so the file would
     /// never be read again for its label.
     pub label: String,
-    /// The MusicBrainz release the tags name. Not an `Option` either, so a row stored before it
-    /// existed is read again for it.
-    pub musicbrainz: MusicBrainzRelease,
+    /// Whether the tags were read for their MusicBrainz release. A row stored before that keeps its
+    /// track and fingerprint, and its file is read again once it can be reached.
+    #[serde(default)]
+    pub musicbrainz_read: bool,
 }
 
 impl Tagged {
@@ -717,7 +718,7 @@ pub fn track_from_file(
                 moods,
                 bpm,
                 languages: languages.iter().map(|code| language_code(code)).collect(),
-                musicbrainz: musicbrainz.clone(),
+                musicbrainz,
                 ..TrackMeta::default()
             }
             .into(),
@@ -729,7 +730,7 @@ pub fn track_from_file(
         year,
         release,
         label,
-        musicbrainz,
+        musicbrainz_read: true,
     })
 }
 
@@ -1155,7 +1156,6 @@ mod tests {
             "year": 0,
             "release": null,
             "label": "",
-            "musicbrainz": { "release": "", "group": "" },
         });
         let tagged: Tagged = serde_json::from_value(row).unwrap();
         assert_eq!(&*tagged.track.album_artist, "");
@@ -1163,19 +1163,6 @@ mod tests {
         assert_eq!(&*restored.album_artist, "New Order");
         assert_eq!(restored.genres, ["Synth-pop"]);
         assert!(restored.meta.tags.is_empty());
-    }
-
-    #[test]
-    fn a_row_stored_before_musicbrainz_ids_is_read_again() {
-        let row = serde_json::json!({
-            "track": { "name": "Blue Monday" },
-            "album_artist": null,
-            "album_artists": [],
-            "year": 0,
-            "release": null,
-            "label": "",
-        });
-        assert!(serde_json::from_value::<Tagged>(row).is_err());
     }
 
     #[test]

@@ -343,6 +343,8 @@ impl ArtworkSearch {
             if !is_mbid(id) {
                 continue;
             }
+            // the archive refuses an id in uppercase
+            let id = id.to_ascii_lowercase();
             match self
                 .front_cover(&format!("{COVER_ART}/{kind}/{id}/front-500"))
                 .await
